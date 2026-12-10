@@ -459,3 +459,136 @@ window.startHandControl = function() {
         });
     }
 })();
+/* === FIXED: Air-Pointer + Box Glow + Pinch-Tap Click === */
+window.startHandControl = async function() {
+    const videoEl = document.getElementById("webcam-feed");
+    const btn = document.getElementById("hand-btn");
+    const planetCanvas = document.getElementById("planet-canvas");
+
+    if (!videoEl) {
+        alert("webcam-feed टैग नहीं मिला!");
+        return;
+    }
+
+    btn.innerText = "⏳ Loading AI...";
+
+    // यदि MediaPipe लाइब्रेरी लोड नहीं हुई है, तो उसे अपने आप लोड करना
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            if (document.querySelector(`script[src="${src}"]`)) return resolve();
+            const s = document.createElement("script");
+            s.src = src;
+            s.crossOrigin = "anonymous";
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+
+    try {
+        if (typeof window.Hands === "undefined") {
+            await loadScript("https://jsdelivr.net");
+            await loadScript("https://jsdelivr.net");
+        }
+    } catch (e) {
+        btn.innerText = "🖐️ Hand AI";
+        alert("इंटरनेट कनेक्शन जांचें—Hand AI लोड नहीं हो सका।");
+        return;
+    }
+
+    // स्क्रीन पर चमकता हुआ वर्चुअल एयर कर्सर बनाना
+    let cursor = document.getElementById("air-cursor");
+    if (!cursor) {
+        cursor = document.createElement("div");
+        cursor.id = "air-cursor";
+        cursor.style.cssText = `
+            position: fixed; width: 26px; height: 26px; border-radius: 50%;
+            border: 2.5px solid #ffffff; background: radial-gradient(circle, #ff1e42 25%, transparent 75%);
+            box-shadow: 0 0 18px #ff1e42, 0 0 32px #ff758f; pointer-events: none;
+            z-index: 99999; transform: translate(-50%, -50%); transition: transform 0.06s ease, background 0.15s;
+        `;
+        document.body.appendChild(cursor);
+    }
+
+    btn.innerText = "🖐️ Air Pointer ON";
+    btn.classList.add("listening");
+    addChat("<strong>[🖐️ AIR POINTER]:</strong> चालू हो गया! हवा में उंगली घुमाकर बॉक्स चमकाएं और अंगूठा-उंगली सटाकर (Tap/Pinch) खोलें!", "bot");
+    if (window.speak) window.speak("एयर पॉइंटर चालू हो गया है।");
+
+    let lastHovered = null;
+    let tapCooldown = false;
+
+    const hands = new window.Hands({
+        locateFile: (file) => `https://jsdelivr.net{file}`
+    });
+
+    hands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.6
+    });
+
+    hands.onResults((results) => {
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const lm = results.multiHandLandmarks[0];
+            const indexTip = lm[8]; // तर्जनी उंगली की नोक
+            const thumbTip = lm[4]; // अंगूठे की नोक
+
+            const screenX = (1 - indexTip.x) * window.innerWidth;
+            const screenY = indexTip.y * window.innerHeight;
+
+            cursor.style.display = "block";
+            cursor.style.left = `${screenX}px`;
+            cursor.style.top = `${screenY}px`;
+
+            // 3D ग्रह को उंगली के साथ घुमाना
+            if (planetCanvas && !planetCanvas.classList.contains("holo-speaking")) {
+                const rotY = (0.5 - indexTip.x) * 35;
+                const rotX = (0.5 - indexTip.y) * 35;
+                planetCanvas.style.transform = `perspective(500px) rotateY(${rotY}deg) rotateX(${rotX}deg)`;
+            }
+
+            // उंगली के नीचे वाले बॉक्स को चमकाना
+            const elUnder = document.elementFromPoint(screenX, screenY);
+            const targetBox = elUnder ? elUnder.closest(".agent-card, .stat-card, button, .nav-links a") : null;
+
+            if (lastHovered && lastHovered !== targetBox) {
+                lastHovered.style.outline = "";
+                lastHovered.style.transform = "";
+            }
+
+            if (targetBox) {
+                targetBox.style.outline = "2.5px solid #ffffff";
+                targetBox.style.transform = "translateY(-6px) scale(1.04)";
+                lastHovered = targetBox;
+            } else {
+                lastHovered = null;
+            }
+
+            // हवा में अंगूठा और उंगली सटाने (Pinch Tap) पर बॉक्स खोलना
+            const pinchDistance = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+            if (pinchDistance < 0.05) {
+                cursor.style.background = "#00ff88";
+                cursor.style.transform = "translate(-50%, -50%) scale(0.75)";
+                if (targetBox && !tapCooldown) {
+                    tapCooldown = true;
+                    targetBox.click();
+                    setTimeout(() => { tapCooldown = false; }, 900);
+                }
+            } else {
+                cursor.style.background = "radial-gradient(circle, #ff1e42 25%, transparent 75%)";
+                cursor.style.transform = "translate(-50%, -50%) scale(1)";
+            }
+        } else {
+            cursor.style.display = "none";
+        }
+    });
+
+    const camera = new window.Camera(videoEl, {
+        onFrame: async () => { await hands.send({ image: videoEl }); },
+        width: 320,
+        height: 240
+    });
+    camera.start();
+};
