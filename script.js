@@ -666,3 +666,207 @@ window.startHandControl = async function() {
     window.addEventListener("load", () => setTimeout(startRollCallSequence, 700));
     document.addEventListener("click", startRollCallSequence, { once: true });
 })();
+/* === 7. Real Working Modules: Projects, Analytics, Memory & Settings === */
+(function initFullWorkModules() {
+    let savedProjects = JSON.parse(localStorage.getItem("mo_projects")) || [
+        { name: "Minecraft 100 Days Survival Episode 1", status: "Editing" },
+        { name: "Mass Orbit AI 3D Website Launch", status: "Published" },
+        { name: "Gaming Shorts Viral Hook Series", status: "Pending" }
+    ];
+    let savedMemories = JSON.parse(localStorage.getItem("mo_memories")) || [
+        "चैनल का नाम Mass Orbit है और मालिक खुद Mass Orbit कंपनी है।",
+        "वीडियो रोज़ शाम 6:00 बजे YouTube, Instagram और Facebook पर अपलोड होता है।"
+    ];
+    let voiceEnabled = localStorage.getItem("mo_voice") !== "false";
+
+    const prevSpeak = window.speak;
+    window.speak = function(text) {
+        if (!voiceEnabled) return;
+        if (prevSpeak) prevSpeak(text);
+    };
+
+    const dashboard = document.querySelector(".dashboard");
+    const moduleBox = document.createElement("section");
+    moduleBox.id = "dynamic-module-panel";
+    moduleBox.style.cssText = `
+        display: none; background: linear-gradient(145deg, #3b040e, #140104);
+        border: 1.5px solid #ff4d6d; border-radius: 16px; padding: 18px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    `;
+    if (dashboard) dashboard.prepend(moduleBox);
+
+    function syncStats() {
+        const projEl = document.getElementById("stat-projects");
+        const appEl = document.getElementById("stat-approvals");
+        if (projEl) projEl.innerHTML = `${savedProjects.length} <span class="up">↑ Live</span>`;
+        const pendingCount = savedProjects.filter(p => p.status !== "Published").length;
+        if (appEl) appEl.innerHTML = `${pendingCount} <span class="amber-dot">●</span>`;
+    }
+    syncStats();
+
+    window.switchTab = function(tabName, el) {
+        document.querySelectorAll(".nav-links a").forEach(a => a.classList.remove("active"));
+        if (el) el.classList.add("active");
+
+        const hero = document.querySelector(".hero-grid");
+        const agents = document.querySelector(".agents-row");
+
+        if (tabName === "Dashboard") {
+            moduleBox.style.display = "none";
+            if (hero) hero.style.display = "flex";
+            if (agents) agents.style.display = "grid";
+            return;
+        }
+
+        if (hero) hero.style.display = "none";
+        if (agents) agents.style.display = "none";
+        moduleBox.style.display = "block";
+
+        if (tabName === "Projects") renderProjects();
+        if (tabName === "Memory") renderMemory();
+        if (tabName === "Analytics") renderAnalytics();
+        if (tabName === "Settings") renderSettings();
+    };
+
+    function renderProjects() {
+        let listHtml = savedProjects.map((p, i) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#240208; padding:10px 14px; border-radius:10px; border:1px solid #ff4d6d44; margin-top:8px;">
+                <span>🎬 <b>${p.name}</b></span>
+                <div style="display:flex; gap:8px;">
+                    <button onclick="cycleProjectStatus(${i})" style="background:#ff1e4233; border:1px solid #ff758f; color:#fff; padding:4px 10px; border-radius:8px; cursor:pointer; font-size:0.78rem;">
+                        ${p.status === "Published" ? "✅ Published" : p.status === "Editing" ? "🎬 Editing" : "⏳ Pending"}
+                    </button>
+                    <button onclick="deleteProject(${i})" style="background:transparent; border:1px solid #ff4d6d55; color:#ff8fa3; padding:4px 8px; border-radius:8px; cursor:pointer;">✖</button>
+                </div>
+            </div>
+        `).join("");
+
+        moduleBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3>📁 Mass Orbit Project Manager</h3>
+                <button onclick="switchTab('Dashboard', document.querySelector('.nav-links a'))" class="sub-btn">⬅ Back to Dashboard</button>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <input id="new-proj-input" type="text" placeholder="नया वीडियो या प्रोजेक्ट नाम लिखें..." style="flex:1; padding:9px 14px; border-radius:10px; border:1px solid #ff4d6d; background:#140104; color:#fff;">
+                <button onclick="addNewProject()" class="exec-btn">+ Add Project</button>
+            </div>
+            <div>${listHtml}</div>
+        `;
+    }
+
+    window.addNewProject = function() {
+        const inp = document.getElementById("new-proj-input");
+        if (!inp || !inp.value.trim()) return;
+        savedProjects.unshift({ name: inp.value.trim(), status: "Pending" });
+        localStorage.setItem("mo_projects", JSON.stringify(savedProjects));
+        syncStats();
+        renderProjects();
+    };
+
+    window.cycleProjectStatus = function(idx) {
+        const order = ["Pending", "Editing", "Published"];
+        const next = order[(order.indexOf(savedProjects[idx].status) + 1) % order.length];
+        savedProjects[idx].status = next;
+        localStorage.setItem("mo_projects", JSON.stringify(savedProjects));
+        syncStats();
+        renderProjects();
+    };
+
+    window.deleteProject = function(idx) {
+        savedProjects.splice(idx, 1);
+        localStorage.setItem("mo_projects", JSON.stringify(savedProjects));
+        syncStats();
+        renderProjects();
+    };
+
+    function renderMemory() {
+        let memHtml = savedMemories.map((m, i) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#240208; padding:9px 14px; border-radius:10px; border-left:3px solid #ff4d6d; margin-top:8px;">
+                <span style="font-size:0.88rem;">🧠 ${m}</span>
+                <button onclick="deleteMemory(${i})" style="background:transparent; border:none; color:#ff8fa3; cursor:pointer;">✖</button>
+            </div>
+        `).join("");
+
+        moduleBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3>🧠 Mass Orbit Core Memory Bank</h3>
+                <button onclick="switchTab('Dashboard', document.querySelector('.nav-links a'))" class="sub-btn">⬅ Back to Dashboard</button>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <input id="new-mem-input" type="text" placeholder="AI को कुछ नया याद दिलाएं..." style="flex:1; padding:9px 14px; border-radius:10px; border:1px solid #ff4d6d; background:#140104; color:#fff;">
+                <button onclick="addNewMemory()" class="exec-btn">Save Memory</button>
+            </div>
+            <div>${memHtml}</div>
+        `;
+    }
+
+    window.addNewMemory = function() {
+        const inp = document.getElementById("new-mem-input");
+        if (!inp || !inp.value.trim()) return;
+        savedMemories.unshift(inp.value.trim());
+        localStorage.setItem("mo_memories", JSON.stringify(savedMemories));
+        renderMemory();
+    };
+
+    window.deleteMemory = function(idx) {
+        savedMemories.splice(idx, 1);
+        localStorage.setItem("mo_memories", JSON.stringify(savedMemories));
+        renderMemory();
+    };
+
+    function renderAnalytics() {
+        const bars = [
+            { name: "🔍 Orbit Researcher", pct: "94%" },
+            { name: "📈 Orbit Radar", pct: "88%" },
+            { name: "📝 Orbit Scripter", pct: "96%" },
+            { name: "🎬 Orbit Studio", pct: "85%" },
+            { name: "🛡️ Orbit Approval", pct: "99%" },
+            { name: "🚀 Orbit Auto-Sync", pct: "92%" }
+        ].map(b => `
+            <div style="margin-top:10px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:4px;">
+                    <span>${b.name}</span><b>${b.pct}</b>
+                </div>
+                <div style="background:#140104; height:9px; border-radius:6px; overflow:hidden; border:1px solid #ff4d6d44;">
+                    <div style="width:${b.pct}; height:100%; background:linear-gradient(90deg, #ff1e42, #ff8fa3);"></div>
+                </div>
+            </div>
+        `).join("");
+
+        moduleBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3>📊 6-Agent Performance Analytics</h3>
+                <button onclick="switchTab('Dashboard', document.querySelector('.nav-links a'))" class="sub-btn">⬅ Back to Dashboard</button>
+            </div>
+            ${bars}
+        `;
+    }
+
+    function renderSettings() {
+        moduleBox.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3>⚙️ System & Voice Settings</h3>
+                <button onclick="switchTab('Dashboard', document.querySelector('.nav-links a'))" class="sub-btn">⬅ Back to Dashboard</button>
+            </div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                <button onclick="toggleSystemVoice()" class="exec-btn">
+                    ${voiceEnabled ? "🔊 AI Voice: ON (बंद करें)" : "🔇 AI Voice: OFF (चालू करें)"}
+                </button>
+                <button onclick="resetAllOrbitData()" class="sub-btn">⚠️ Reset All Saved Data</button>
+            </div>
+        `;
+    }
+
+    window.toggleSystemVoice = function() {
+        voiceEnabled = !voiceEnabled;
+        localStorage.setItem("mo_voice", voiceEnabled);
+        renderSettings();
+    };
+
+    window.resetAllOrbitData = function() {
+        localStorage.removeItem("mo_projects");
+        localStorage.removeItem("mo_memories");
+        alert("सारा डेटा रीसेट कर दिया गया है—पेज रिफ्रेश हो रहा है।");
+        location.reload();
+    };
+})();
