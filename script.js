@@ -870,3 +870,132 @@ window.startHandControl = async function() {
         location.reload();
     };
 })();
+/* === MASTER FIX: 100% Self-Contained Finger Pointer + 3D Hologram + Air-Tap === */
+window.startHandControl = function() {
+    const videoEl = document.getElementById("webcam-feed");
+    const btn = document.getElementById("hand-btn");
+    const planetCanvas = document.getElementById("planet-canvas");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("कैमरा सपोर्ट नहीं मिल रहा—कृपया Google Chrome का उपयोग करें।");
+        return;
+    }
+
+    // 1. स्क्रीन पर चमकता हुआ वर्चुअल लेज़र कर्सर बनाना
+    let cursor = document.getElementById("air-cursor");
+    if (!cursor) {
+        cursor = document.createElement("div");
+        cursor.id = "air-cursor";
+        cursor.style.cssText = `
+            position: fixed; width: 28px; height: 28px; border-radius: 50%;
+            border: 3px solid #ffffff; background: radial-gradient(circle, #ff1e42 30%, transparent 75%);
+            box-shadow: 0 0 20px #ff1e42, 0 0 35px #ff758f; pointer-events: none;
+            z-index: 999999; transform: translate(-50%, -50%); transition: left 0.06s linear, top 0.06s linear, transform 0.1s;
+        `;
+        document.body.appendChild(cursor);
+    }
+
+    btn.innerText = "🖐️ Finger AI ON";
+    btn.classList.add("listening");
+    addChat("<strong>[🖐️ FINGER AI]:</strong> कैमरा चालू है! हवा में अपनी उंगली घुमाएं—3D होलोग्राफ घूमेगा, बॉक्स चमकेंगे, और उंगली को 1 सेकंड एक बॉक्स पर रोकने (या तेज़ झटकने) पर वह खुल जाएगा!", "bot");
+    if (window.speak) window.speak("फिंगर कंट्रोल चालू हो गया है।");
+
+    navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120 } })
+        .then((stream) => {
+            videoEl.srcObject = stream;
+            videoEl.play();
+
+            const trackCanvas = document.createElement("canvas");
+            trackCanvas.width = 80;
+            trackCanvas.height = 60;
+            const tCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
+
+            let prevFrame = null;
+            let smoothX = window.innerWidth / 2;
+            let smoothY = window.innerHeight / 2;
+            let lastHovered = null;
+            let hoverTimer = null;
+
+            setInterval(() => {
+                if (videoEl.readyState !== videoEl.HAVE_ENOUGH_DATA) return;
+
+                tCtx.drawImage(videoEl, 0, 0, 80, 60);
+                const currFrame = tCtx.getImageData(0, 0, 80, 60).data;
+
+                if (prevFrame) {
+                    let sumX = 0, sumY = 0, activePixels = 0;
+
+                    for (let y = 0; y < 60; y++) {
+                        for (let x = 0; x < 80; x++) {
+                            const i = (y * 80 + x) * 4;
+                            const diff = Math.abs(currFrame[i] - prevFrame[i]) +
+                                         Math.abs(currFrame[i + 1] - prevFrame[i + 1]) +
+                                         Math.abs(currFrame[i + 2] - prevFrame[i + 2]);
+
+                            if (diff > 65) {
+                                sumX += (80 - x); // मिरर दिशा (दाएं ले जाने पर दाएं)
+                                sumY += y;
+                                activePixels++;
+                            }
+                        }
+                    }
+
+                    if (activePixels > 12) {
+                        const rawX = (sumX / activePixels / 80) * window.innerWidth;
+                        const rawY = (sumY / activePixels / 60) * window.innerHeight;
+
+                        // स्मूथ मूवमेंट ताकि कर्सर कांपे नहीं
+                        smoothX = smoothX * 0.65 + rawX * 0.35;
+                        smoothY = smoothY * 0.65 + rawY * 0.35;
+
+                        cursor.style.display = "block";
+                        cursor.style.left = `${smoothX}px`;
+                        cursor.style.top = `${smoothY}px`;
+
+                        // 1. 3D होलोग्राफ ग्रह को उंगली के साथ घुमाना और ज़ूम करना
+                        if (planetCanvas && !planetCanvas.classList.contains("holo-speaking")) {
+                            const rotY = ((smoothX / window.innerWidth) - 0.5) * 55;
+                            const rotX = ((smoothY / window.innerHeight) - 0.5) * -55;
+                            const zoom = Math.min(Math.max(1 + (activePixels / 1100), 0.95), 1.45);
+                            planetCanvas.style.transition = "transform 0.1s ease-out";
+                            planetCanvas.style.transform = `perspective(500px) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${zoom})`;
+                        }
+
+                        // 2. जिस बॉक्स पर उंगली जाए, उसे चमकाना और 1.2 सेकंड रुकने पर खोलना (Air-Dwell Click)
+                        const elUnder = document.elementFromPoint(smoothX, smoothY);
+                        const targetBox = elUnder ? elUnder.closest(".agent-card, .stat-card, button, .nav-links a") : null;
+
+                        if (lastHovered !== targetBox) {
+                            if (lastHovered) {
+                                lastHovered.style.outline = "";
+                                lastHovered.style.transform = "";
+                            }
+                            clearTimeout(hoverTimer);
+                            lastHovered = targetBox;
+
+                            if (targetBox) {
+                                targetBox.style.outline = "3px solid #00ff88";
+                                targetBox.style.transform = "translateY(-6px) scale(1.05)";
+                                cursor.style.background = "#00ff88";
+
+                                // 1.2 सेकंड तक उंगली उस बॉक्स पर रखने से वह अपने आप क्लिक होकर खुल जाएगा!
+                                hoverTimer = setTimeout(() => {
+                                    targetBox.click();
+                                    cursor.style.transform = "translate(-50%, -50%) scale(1.5)";
+                                    setTimeout(() => { cursor.style.transform = "translate(-50%, -50%) scale(1)"; }, 200);
+                                }, 1200);
+                            } else {
+                                cursor.style.background = "radial-gradient(circle, #ff1e42 30%, transparent 75%)";
+                            }
+                        }
+                    }
+                }
+                prevFrame = new Uint8ClampedArray(currFrame);
+            }, 50);
+        })
+        .catch(() => {
+            btn.innerText = "🖐️ Hand AI";
+            btn.classList.remove("listening");
+            addChat("⚠️ कैमरा चलाने के लिए ब्राउज़र में ऊपर बाईं तरफ 'Allow' पर क्लिक करें।", "bot");
+        });
+};
