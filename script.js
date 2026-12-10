@@ -592,3 +592,77 @@ window.startHandControl = async function() {
     });
     camera.start();
 };
+/* === 6. Time-Based Sequential 6-Agent Welcome Roll-Call === */
+(function initTimeGreetingRollCall() {
+    let hasGreeted = false;
+
+    function getTimeGreeting() {
+        const hour = new Date().getHours();
+        if (hour >= 4 && hour < 12) return "Good Morning! सुप्रभात";
+        if (hour >= 12 && hour < 17) return "Good Afternoon! नमस्कार";
+        if (hour >= 17 && hour < 21) return "Good Evening! शुभ संध्या";
+        return "Good Night! शुभ रात्रि";
+    }
+
+    const rollCallList = [
+        { index: -1, name: "🪐 MASS ORBIT CORE", line: `${getTimeGreeting()}! मास ऑर्बिट सिस्टम ऑनलाइन है। सभी एजेंट्स रिपोर्ट दें।` },
+        { index: 0,  name: "🔍 Orbit Researcher", line: "गुड, ऑर्बिट रिसर्चर तैयार है।" },
+        { index: 1,  name: "📈 Orbit Radar",      line: "ऑर्बिट रडार ट्रेंड्स पर नज़र रखे हुए है।" },
+        { index: 2,  name: "📝 Orbit Scripter",   line: "ऑर्बिट स्क्रिप्टर लिखने के लिए तैयार है।" },
+        { index: 3,  name: "🎬 Orbit Studio",     line: "ऑर्बिट स्टूडियो एडिटिंग के लिए सक्रिय है।" },
+        { index: 4,  name: "🛡️ Orbit Approval",   line: "ऑर्बिट अप्रूवल क्वालिटी जांच के लिए तैयार है।" },
+        { index: 5,  name: "🚀 Orbit Auto-Sync",  line: "ऑर्बिट ऑटो-सिंक पब्लिश करने के लिए पूरी तरह तैयार है!" }
+    ];
+
+    function startRollCallSequence() {
+        if (hasGreeted || !('speechSynthesis' in window)) return;
+        hasGreeted = true;
+        window.speechSynthesis.cancel();
+
+        const cards = document.querySelectorAll(".agent-card");
+        const planet = document.getElementById("planet-canvas");
+        let step = 0;
+
+        function speakNextAgent() {
+            if (step >= rollCallList.length) {
+                // अंत में पहले एजेंट को सक्रिय छोड़ दें
+                cards.forEach(c => c.classList.remove("active"));
+                if (cards[0]) cards[0].classList.add("active");
+                if (planet) planet.classList.remove("holo-speaking");
+                return;
+            }
+
+            const item = rollCallList[step];
+            cards.forEach(c => c.classList.remove("active"));
+            if (item.index >= 0 && cards[item.index]) {
+                cards[item.index].classList.add("active");
+            }
+
+            addChat(`<strong>[${item.name}]:</strong> ${item.line}`, "bot");
+
+            const utter = new SpeechSynthesisUtterance(item.line);
+            utter.lang = "hi-IN";
+            utter.rate = 1.08;
+
+            utter.onstart = () => {
+                if (planet) planet.classList.add("holo-speaking");
+            };
+            utter.onend = () => {
+                if (planet) planet.classList.remove("holo-speaking");
+                step++;
+                setTimeout(speakNextAgent, 250); // अगले एजेंट के बीच हल्का विराम
+            };
+            utter.onerror = () => {
+                hasGreeted = false; // यदि ब्राउज़र ने बिना क्लिक के रोका हो, तो पहले क्लिक पर फिर चलेगा
+            };
+
+            window.speechSynthesis.speak(utter);
+        }
+
+        speakNextAgent();
+    }
+
+    // पेज लोड होते ही कोशिश करें, और ब्राउज़र रोके तो पहले क्लिक पर तुरंत शुरू करें
+    window.addEventListener("load", () => setTimeout(startRollCallSequence, 700));
+    document.addEventListener("click", startRollCallSequence, { once: true });
+})();
