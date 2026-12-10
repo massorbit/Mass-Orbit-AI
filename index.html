@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MASS ORBIT AI | 3D Command Center</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Hand Tracking AI Libraries -->
+    <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
+    <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-brand">🪐 MASS ORBIT <span>AI</span></div>
+        <div class="nav-links">
+            <a class="active" onclick="switchTab('Dashboard', this)">Dashboard</a>
+            <a onclick="switchTab('Projects', this)">Projects</a>
+            <a onclick="switchTab('Analytics', this)">Analytics</a>
+            <a onclick="switchTab('Memory', this)">Memory</a>
+            <a onclick="switchTab('Settings', this)">Settings</a>
+        </div>
+        <div class="system-status"><span class="pulse-dot"></span> System Online</div>
+    </nav>
+
+    <main class="dashboard">
+        <section class="hero-grid">
+            <div class="stats-pair">
+                <div class="stat-card tilt-card">
+                    <div class="stat-icon">📂</div>
+                    <div>
+                        <small>Total Projects</small>
+                        <h3 id="stat-projects">24 <span class="up">↑ +12%</span></h3>
+                    </div>
+                </div>
+                <div class="stat-card tilt-card">
+                    <div class="stat-icon">⚡</div>
+                    <div>
+                        <small>Active AI Employees</small>
+                        <h3>6 / 6 <span class="green-dot">●</span></h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3D Holographic Planet Core -->
+            <div class="hero-center">
+                <canvas id="planet-canvas" width="220" height="160"></canvas>
+                <div class="hero-title">
+                    <h1>MASS ORBIT AI</h1>
+                    <p>— YOUR PERSONAL AI COMPANY —</p>
+                </div>
+            </div>
+
+            <div class="stats-pair">
+                <div class="stat-card tilt-card">
+                    <div class="stat-icon">✅</div>
+                    <div>
+                        <small>Completed Tasks</small>
+                        <h3 id="stat-tasks">187 <span class="up">↑ +18%</span></h3>
+                    </div>
+                </div>
+                <div class="stat-card tilt-card">
+                    <div class="stat-icon">🕒</div>
+                    <div>
+                        <small>Pending Approvals</small>
+                        <h3>3 <span class="amber-dot">●</span></h3>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6 Glowing 3D Tilt Agent Cards -->
+        <section class="agents-row">
+            <div class="agent-card active tilt-card" onclick="selectAgent('researcher', this)">
+                <div class="card-icon">🔍</div>
+                <h4>Orbit Researcher</h4>
+                <p>Viral Topics & Deep Research</p>
+                <span class="ready-pill">● Ready</span>
+            </div>
+
+            <div class="agent-card tilt-card" onclick="selectAgent('radar', this)">
+                <div class="card-icon">📈</div>
+                <h4>Orbit Radar</h4>
+                <p>Trends & Competitor Analysis</p>
+                <span class="ready-pill">● Ready</span>
+            </div>
+
+            <div class="agent-card tilt-card" onclick="selectAgent('scripter', this)">
+                <div class="card-icon">📝</div>
+                <h4>Orbit Scripter</h4>
+                <p>Video Scripts & Story Ideas</p>
+                <span class="ready-pill">● Ready</span>
+            </div>
+
+            <div class="agent-card tilt-card" onclick="selectAgent('studio', this)">
+                <div class="card-icon">🎬</div>
+                <h4>Orbit Studio</h4>
+                <p>Editing Cuts & Visuals</p>
+                <span class="ready-pill">● Ready</span>
+            </div>
+
+            <div class="agent-card tilt-card" onclick="selectAgent('approval', this)">
+                <div class="card-icon">🛡️</div>
+                <h4>Orbit Approval</h4>
+                <p>Quality Check & Final Review</p>
+                <span class="ready-pill">● Ready</span>
+            </div>
+
+            <div class="agent-card tilt-card" onclick="selectAgent('autosync', this)">
+                <div class="card-icon">🚀</div>
+                <h4>Orbit Auto-Sync</h4>
+                <p>Publish & Distribute</p>
+                <span class="ready-pill">● Ready</span>
+            </div>
+        </section>
+
+        <!-- Chat Output Box -->
+        <section class="output-panel" id="chat-box">
+            <div class="msg bot">
+                <strong>🪐 [MASS ORBIT CORE]:</strong> सिस्टम ऑनलाइन है। किसी भी एजेंट पर क्लिक करें, बोलें या <b>🖐️ Hand AI</b> दबाकर हाथ के इशारे से कंट्रोल करें!
+            </div>
+        </section>
+
+        <!-- Bottom Core AI Command Bar -->
+        <section class="command-bar">
+            <div class="cmd-logo">🪐</div>
+            <div class="cmd-input-area">
+                <span class="cmd-label">✦ CORE AI COMMAND — <b id="active-label">Orbit Researcher</b></span>
+                <input type="text" id="user-input" placeholder="Tell me what you want to create..." onkeypress="if(event.key==='Enter') executeCommand()">
+            </div>
+            <div class="cmd-actions">
+                <button class="sub-btn" id="mic-btn" onclick="startVoice()">🎤 Voice</button>
+                <button class="sub-btn" id="hand-btn" onclick="startHandControl()">🖐️ Hand AI</button>
+                <button class="sub-btn" onclick="clearChat()">🗑️ Clear</button>
+                <button class="exec-btn" onclick="executeCommand()">➤ Execute</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Hidden Webcam Feed for Hand Tracking -->
+    <video id="webcam-feed" style="display:none;" playsinline></video>
+
+    <footer>
+        <div>📊 Automate • Create • Grow</div>
+        <div>Powered by <span>MASS ORBIT AI</span></div>
+        <div>▶ 📷 f 𝕏 🎮</div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
